@@ -1,0 +1,40 @@
+name: Build Whisper.cpp Windows CUDA RTX 50
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup CUDA 12.8
+        uses: Jimver/cuda-toolkit@v0.2.21
+        with:
+          cuda: '12.8.0'
+          sub-packages: '["nvcc", "cublas", "cublas_dev", "cudart", "visual_studio_integration"]'
+
+      - name: Configure CMake
+        run: |
+          cmake -B build -G "Visual Studio 17 2022" -A x64 -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="120"
+
+      - name: Build Release
+        run: |
+          cmake --build build --config Release -j
+
+      - name: Package Binaries
+        run: |
+          mkdir release_bin
+          copy build\bin\Release\*.exe release_bin\
+          copy build\bin\Release\*.dll release_bin\
+          copy "$env:CUDA_PATH\bin\cublas64_12.dll" release_bin\
+          copy "$env:CUDA_PATH\bin\cublasLt64_12.dll" release_bin\
+          copy "$env:CUDA_PATH\bin\cudart64_12.dll" release_bin\
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: whisper-cpp-win-rtx50-cuda128
+          path: release_bin/
