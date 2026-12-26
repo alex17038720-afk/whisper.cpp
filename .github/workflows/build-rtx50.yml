@@ -10,28 +10,40 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
       - name: Setup CUDA 12.8
         uses: Jimver/cuda-toolkit@v0.2.21
         with:
           cuda: '12.8.0'
-          sub-packages: '["nvcc", "cublas", "cublas_dev", "cudart", "visual_studio_integration"]'
+          sub-packages: '["nvcc", "cublas", "cublas_dev", "cudart"]'
 
       - name: Configure CMake
+        shell: pwsh
         run: |
-          cmake -B build -G "Visual Studio 17 2022" -A x64 -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="120"
+          echo "CUDA_PATH is: $env:CUDA_PATH"
+          cmake -B build -G "Ninja" `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DGGML_CUDA=ON `
+            -DCUDAToolkit_ROOT="$env:CUDA_PATH" `
+            -DCMAKE_CUDA_ARCHITECTURES="120"
 
       - name: Build Release
+        shell: pwsh
         run: |
           cmake --build build --config Release -j
 
       - name: Package Binaries
+        shell: pwsh
         run: |
-          mkdir release_bin
-          copy build\bin\Release\*.exe release_bin\
-          copy build\bin\Release\*.dll release_bin\
-          copy "$env:CUDA_PATH\bin\cublas64_12.dll" release_bin\
-          copy "$env:CUDA_PATH\bin\cublasLt64_12.dll" release_bin\
-          copy "$env:CUDA_PATH\bin\cudart64_12.dll" release_bin\
+          New-Item -ItemType Directory -Force -Path release_bin | Out-Null
+          Copy-Item "build\bin\*.exe" "release_bin\" -ErrorAction SilentlyContinue
+          Copy-Item "build\bin\*.dll" "release_bin\" -ErrorAction SilentlyContinue
+          Copy-Item "$env:CUDA_PATH\bin\cublas64_12.dll" "release_bin\" -ErrorAction SilentlyContinue
+          Copy-Item "$env:CUDA_PATH\bin\cublasLt64_12.dll" "release_bin\" -ErrorAction SilentlyContinue
+          Copy-Item "$env:CUDA_PATH\bin\cudart64_12.dll" "release_bin\" -ErrorAction SilentlyContinue
+          Get-ChildItem "release_bin"
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
