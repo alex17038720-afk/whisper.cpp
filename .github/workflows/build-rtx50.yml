@@ -22,12 +22,12 @@ jobs:
       - name: Configure CMake
         shell: pwsh
         run: |
-          echo "CUDA_PATH is: $env:CUDA_PATH"
           cmake -B build -G "Ninja" `
             -DCMAKE_BUILD_TYPE=Release `
             -DGGML_CUDA=ON `
             -DCUDAToolkit_ROOT="$env:CUDA_PATH" `
-            -DCMAKE_CUDA_ARCHITECTURES="120"
+            -DCMAKE_CUDA_ARCHITECTURES="120" `
+            -DCMAKE_CUDA_FLAGS="-allow-unsupported-compiler"
 
       - name: Build Release
         shell: pwsh
